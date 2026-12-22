@@ -1,0 +1,633 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+
+
+
+  
+  
+  <title>Iron Focus</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f1115;
+      --card: #181c23;
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #2a303c;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+    }
+    .app { width: 100%; max-width: 480px; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 1.6rem; letter-spacing: -0.5px; }
+    button {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+    button:hover { border-color: var(--muted); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.listening { background: #22c55e; border-color: #22c55e; color: #000; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+    .holo {
+      position: relative; overflow: hidden; text-align: center; padding: 18px 8px; margin-bottom: 16px;
+      border: 1px solid rgba(34, 211, 238, .5); border-radius: 14px;
+      background: repeating-linear-gradient(to bottom, rgba(34, 211, 238, .09) 0 1px, transparent 1px 4px), rgba(8, 47, 73, .35);
+      box-shadow: 0 0 18px rgba(34, 211, 238, .35), inset 0 0 26px rgba(34, 211, 238, .2);
+      color: #a5f3fc; text-shadow: 0 0 6px #22d3ee, 0 0 18px #22d3ee, 2px 0 rgba(236, 72, 153, .45);
+    }
+    .holo::after {
+      content: ""; position: absolute; left: 0; right: 0; top: -40%; height: 40%;
+      background: linear-gradient(transparent, rgba(103, 232, 249, .22), transparent);
+      animation: scan 3s linear infinite;
+    }
+    @keyframes scan { to { top: 100%; } }
+    @media (prefers-reduced-motion: reduce) { .holo::after { display: none; } }
+    #clock { font: 700 2.4rem ui-monospace, monospace; letter-spacing: 2px; }
+    #clockDate { font-size: .85rem; margin-top: 4px; letter-spacing: 1px; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-box strong { display: block; font-size: 1.4rem; }
+    .stat-box span { font-size: 0.8rem; color: var(--muted); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 1.1rem; }
+    .muted { color: var(--muted); font-size: 0.85rem; margin: 0 0 12px; }
+
+    .input-row { display: flex; gap: 8px; }
+    input {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+    }
+    .presets { display: flex; gap: 8px; margin-bottom: 12px; }
+    .presets button { flex: 1; }
+    .presets button.active { border-color: var(--accent); color: var(--accent); }
+
+    .task-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      background: var(--bg);
+      border-radius: 10px;
+      margin-top: 8px;
+      font-size: 0.9rem;
+    }
+    .cal { color: var(--text); font-size: 0.8rem; white-space: nowrap; margin: 0 8px 0 auto; }
+    .task-time { color: var(--accent); font-size: 0.8rem; margin-left: 8px; }
+
+    /* Overlay Screens */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 50;
+    }
+    .overlay.active { display: flex; }
+    .timer-display { font-size: 4.5rem; font-weight: 800; margin: 20px 0; font-variant-numeric: tabular-nums; }
+    .nose-btn {
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      font-size: 1.5rem;
+      background: var(--accent);
+      color: white;
+      border: 6px solid #7f1d1d;
+      margin: 24px 0;
+    }
+    .nose-btn:active { transform: scale(0.95); }
+    #voiceStatus { font-size: 0.85rem; color: #22c55e; margin-top: 8px; min-height: 18px; }
+  </style>
+
+
+  <div class="app">
+    <header>
+      <h1 style="display:flex;align-items:center;gap:8px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="36" height="36" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#ef4444"/><circle cx="50" cy="50" r="33" fill="none" stroke="#fff" stroke-width="7"/><path d="M57 22 34 55h15l-6 23 23-34H51z" fill="#fff"/></svg>Iron Focus</h1>
+      <button id="voiceToggleBtn" onclick="assistant.toggleVoiceReplies()">Voice replies on</button>
+    </header>
+
+    <div class="holo" role="timer"><div id="clock"></div><div id="clockDate"></div></div>
+
+    <div class="stats">
+      <div class="stat-box"><strong id="statSessions">0</strong><span>Sessions</span></div>
+      <div class="stat-box"><strong id="statMinutes">0</strong><span>Focus min</span></div>
+      <div class="stat-box"><strong id="statPushups">0</strong><span>Push-ups</span></div>
+    </div>
+
+    <!-- Voice & Task Input -->
+    <div class="card">
+      <h2>Say it, it's saved</h2>
+      <p class="muted">Tap the mic, speak, tap it again. Say a time like "at 6:30 pm", "in 20 minutes" or "tomorrow" and I'll read it out loud when it's due. Not ticked off 5 minutes after that? 100 push-ups.</p>
+      <div class="input-row">
+        <button id="micBtn" onclick="assistant.forCoach = false; assistant.toggleMic()">🎤 Mic</button>
+        <input id="taskInput" placeholder="e.g. Call client in 15 minutes" />
+        <button class="primary" onclick="addTaskFromInput()">Add</button>
+      </div>
+      <div id="voiceStatus"></div>
+    </div>
+
+    <div class="card" id="coachCard">
+      <h2>Iron Coach</h2>
+      <p class="muted">Looks at your tasks and tells you what to do first. You can also ask a question.</p>
+      <div class="input-row">
+        <button id="coachMic" onclick="talkToCoach()" aria-label="Speak to Iron Coach">🎤</button>
+        <input id="coachInput" placeholder="e.g. I keep delaying my study" />
+        <button class="primary" id="coachBtn" onclick="askCoach()">Think</button>
+      </div>
+      <p id="coachReply" style="white-space:pre-wrap;margin:12px 0 0;font-size:.9rem" aria-live="polite"></p>
+    </div>
+
+    <!-- Focus Mode -->
+    <div class="card">
+      <h2>Focus mode</h2>
+      <div class="presets">
+        <button onclick="selectDuration(15, this)">15 min</button>
+        <button class="active" onclick="selectDuration(25, this)">25 min</button>
+        <button onclick="selectDuration(45, this)">45 min</button>
+        <button onclick="selectDuration(60, this)">60 min</button>
+      </div>
+      <p class="muted">Once it starts, the screen is locked on your target. Quitting early costs 100 push-ups.</p>
+      <button class="primary" style="width:100%" onclick="startFocus()">Lock in</button>
+    </div>
+
+    <!-- Tasks -->
+    <div class="card">
+      <h2>Tasks</h2>
+      <div id="taskList"><p class="muted">Nothing on the board. Speak or type a task above.</p></div>
+    </div>
+    <p class="muted" style="text-align:center">Made by Md. Irfan Ahmed</p>
+  </div>
+
+  <!-- Locked Focus Overlay -->
+  <div id="focusOverlay" class="overlay">
+    <h2>Focus locked</h2>
+    <div id="timerDisplay" class="timer-display">25:00</div>
+    <button onclick="openExitToll()">Quit early: 100 push-ups</button>
+  </div>
+
+  <!-- Push-Up Exit Toll Overlay -->
+  <div id="tollOverlay" class="overlay">
+    <h2 id="tollTitle">Exit toll</h2>
+    <h1 id="repCounter">0 of 100</h1>
+    <button class="nose-btn" onclick="countPushup()">Rep</button>
+    <p class="muted" style="max-width:300px">Lay the phone flat under your face. Touch the button with your nose at the bottom of every rep.</p>
+    <button id="backBtn" onclick="closeExitToll()">Back to focus</button>
+  </div>
+
+  <script>
+    // --- App State ---
+    let state = {
+      sessions: 0,
+      focusMin: 0,
+      pushups: 0,
+      selectedMin: 25,
+      tasks: [],
+      timerInterval: null,
+      secondsLeft: 0,
+      tollReps: 0
+    };
+
+    // --- Voice Assistant Class ---
+    class IronFocusAssistant {
+      constructor() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        this.recognition = SpeechRecognition ? new SpeechRecognition() : null;
+        this.voiceOn = true;
+        this.isListening = false;
+
+        if (this.recognition) {
+          this.recognition.lang = 'en-US';
+          this.recognition.continuous = false;
+          this.recognition.interimResults = false;
+
+          this.recognition.onresult = (e) => {
+            const transcript = e.results[0][0].transcript.trim();
+            document.getElementById('voiceStatus').textContent = `Heard: "${transcript}"`;
+            if (this.forCoach) {
+              document.getElementById('coachInput').value = transcript;
+              askCoach();
+            } else this.handleVoiceCommand(transcript);
+          };
+
+          this.recognition.onend = () => {
+            this.isListening = false;
+            const btn = document.getElementById('micBtn');
+            btn.classList.remove('listening');
+            btn.textContent = '🎤 Mic';
+          };
+
+          this.recognition.onerror = (e) => {
+            document.getElementById('voiceStatus').textContent = `Mic unavailable (${e.error}). You can type the task instead.`;
+          };
+        }
+      }
+
+      speak(text) {
+        if (!this.voiceOn) return;
+        if (!('speechSynthesis' in window)) {
+          document.getElementById('voiceStatus').textContent = 'This app view cannot speak. Open the link in Chrome.';
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const msg = new SpeechSynthesisUtterance(text);
+        msg.rate = 0.95;
+        msg.pitch = 1.35; // soft, sweet tone
+        msg.lang = 'en-US';
+        msg.onerror = e => {
+          if (e.error === 'canceled' || e.error === 'interrupted') return;
+          document.getElementById('voiceStatus').textContent = `Voice could not play (${e.error}). Open the link in Chrome.`;
+        };
+        window.speechSynthesis.resume();
+        window.speechSynthesis.speak(msg);
+      }
+
+      toggleVoiceReplies() {
+        this.voiceOn = !this.voiceOn;
+        document.getElementById('voiceToggleBtn').textContent = this.voiceOn ? 'Voice replies on' : 'Voice replies off';
+        if (this.voiceOn) this.speak('Voice replies enabled.');
+      }
+
+      toggleMic() {
+        if (!this.recognition) {
+          document.getElementById('voiceStatus').textContent = 'Voice input is not available here. Open in Chrome, or type the task.';
+          return;
+        }
+        const btn = document.getElementById('micBtn');
+        if (this.isListening) {
+          this.recognition.stop();
+        } else {
+          this.isListening = true;
+          btn.classList.add('listening');
+          btn.textContent = '⏹ Stop';
+          document.getElementById('voiceStatus').textContent = 'Listening...';
+          this.recognition.start();
+        }
+      }
+
+      handleVoiceCommand(text) {
+        const lower = text.toLowerCase();
+
+        // Command 1: Start focus session ("lock in 25", "start focus 15 minutes")
+        const focusMatch = lower.match(/(?:focus|lock in).*?(\d+)/);
+        if (focusMatch) {
+          const mins = parseInt(focusMatch[1], 10);
+          state.selectedMin = mins;
+          startFocus();
+          return;
+        }
+
+        // Command 2: Read stats ("my stats", "how many push-ups")
+        if (lower.includes('stats') || lower.includes('progress') || lower.includes('push-up')) {
+          this.speak(`You have completed ${state.sessions} sessions, ${state.focusMin} focus minutes, and ${state.pushups} push-ups.`);
+          return;
+        }
+
+        // Command 3: Save as task
+        addTask(text);
+      }
+    }
+
+    const assistant = new IronFocusAssistant();
+    // Ask the phone to load its voice list early
+    window.speechSynthesis?.getVoices();
+
+    // --- Task & Natural Time Parser ---
+    function parseDueTime(text) {
+      const now = new Date();
+      const tmr = /\btomorrow\b/i.test(text);
+      // Match "in X minutes"
+      const inMin = text.match(/in\s+(\d+)\s+min/i);
+      if (inMin) {
+        return new Date(now.getTime() + parseInt(inMin[1], 10) * 60000);
+      }
+      // Match "at H:MM am/pm"
+      const atTime = text.match(/at\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+      if (atTime) {
+        let hrs = parseInt(atTime[1], 10);
+        const mins = atTime[2] ? parseInt(atTime[2], 10) : 0;
+        const mer = atTime[3] ? atTime[3].toLowerCase() : null;
+        if (mer === 'pm' && hrs < 12) hrs += 12;
+        if (mer === 'am' && hrs === 12) hrs = 0;
+        const due = new Date(now);
+        due.setHours(hrs, mins, 0, 0);
+        if (tmr || due <= now) due.setDate(due.getDate() + 1);
+        return due;
+      }
+      if (tmr) {
+        const due = new Date(now);
+        due.setDate(due.getDate() + 1);
+        due.setHours(9, 0, 0, 0);
+        return due;
+      }
+      return null;
+    }
+
+    function addTaskFromInput() {
+      const input = document.getElementById('taskInput');
+      if (!input.value.trim()) return;
+      addTask(input.value.trim());
+      input.value = '';
+    }
+
+    function addTask(text) {
+      const due = parseDueTime(text);
+      const task = { id: Date.now(), text, due, alerted: false };
+      state.tasks.push(task);
+      save();
+      renderTasks();
+      if (due) {
+        const timeStr = due.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        assistant.speak(`Saved ${text}. I'll remind you at ${timeStr}.`);
+      } else {
+        assistant.speak(`Saved task: ${text}.`);
+      }
+    }
+
+    function renderTasks() {
+      const list = document.getElementById('taskList');
+      if (!state.tasks.length) {
+        list.innerHTML = '<p class="muted">Nothing on the board. Speak or type a task above.</p>';
+        return;
+      }
+      list.innerHTML = state.tasks.map(t => `
+        <div class="task-item">
+          <span>${t.text} ${t.due ? `<span class="task-time">Due ${t.due.toLocaleString('en-IN', {weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit', hour12:true})}</span>` : ''}</span>
+          ${t.due ? `<a class="cal" href="${calendarLink(t)}" target="_blank" rel="noopener">+ Calendar</a>` : ''}
+          <button onclick="removeTask(${t.id})">✓</button>
+        </div>
+      `).join('');
+    }
+
+    function calendarLink(t) {
+      const stamp = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+      const end = new Date(t.due.getTime() + 15 * 60000);
+      return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' +
+        encodeURIComponent('Iron Focus: ' + t.text) + '&dates=' + stamp(t.due) + '/' + stamp(end);
+    }
+
+    function playDone() {
+      try {
+        const ctx = playDone.ctx || (playDone.ctx = new (window.AudioContext || window.webkitAudioContext)());
+        ctx.resume();
+        [523, 659, 784, 1047].forEach((hz, i) => {
+          const osc = ctx.createOscillator(), gain = ctx.createGain(), at = ctx.currentTime + i * 0.12;
+          osc.frequency.value = hz;
+          gain.gain.setValueAtTime(0.25, at);
+          gain.gain.exponentialRampToValueAtTime(0.001, at + 0.3);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(at);
+          osc.stop(at + 0.3);
+        });
+      } catch (e) {}
+    }
+
+    function removeTask(id) {
+      playDone();
+      assistant.speak('Iron Focus says, well done!');
+      state.tasks = state.tasks.filter(t => t.id !== id);
+      save();
+      renderTasks();
+    }
+
+    // Check every 5 seconds for due tasks to speak aloud
+    setInterval(() => {
+      const now = new Date();
+      state.tasks.forEach(t => {
+        if (t.due && !t.alerted && now >= t.due) {
+          t.alerted = true;
+          save();
+          assistant.speak(`Iron Focus reminder: ${t.text} is due now.`);
+        }
+      });
+      checkDelays();
+    }, 5000);
+
+    // --- Delayed task toll ---
+    const GRACE_MS = 5 * 60000;
+    let lateTaskId = null;
+
+    function save() {
+      try { localStorage.setItem('ironFocusTasks', JSON.stringify(state.tasks)); } catch (e) {}
+    }
+
+    function load() {
+      try {
+        state.tasks = JSON.parse(localStorage.getItem('ironFocusTasks') || '[]')
+          .map(t => ({ ...t, due: t.due ? new Date(t.due) : null }));
+      } catch (e) {}
+      renderTasks();
+    }
+
+    function checkDelays() {
+      const busy = ['focusOverlay', 'tollOverlay'].some(id => document.getElementById(id).classList.contains('active'));
+      if (busy) return;
+      const late = state.tasks.find(t => t.due && !t.paid && Date.now() - t.due >= GRACE_MS);
+      if (!late) return;
+      lateTaskId = late.id;
+      showToll('Oops! 100 push-ups, ladle. ' + late.text, false);
+      assistant.speak(`Iron Focus says, oops! You did not finish ${late.text}. 100 push ups, laadlay!`);
+    }
+
+    function showToll(title, canGoBack) {
+      state.tollReps = 0;
+      document.getElementById('tollTitle').textContent = title;
+      document.getElementById('backBtn').hidden = !canGoBack;
+      document.getElementById('repCounter').textContent = '0 of 100';
+      document.getElementById('tollOverlay').classList.add('active');
+    }
+
+    // --- Focus Timer & Push-Up Toll ---
+    function selectDuration(mins, btn) {
+      state.selectedMin = mins;
+      document.querySelectorAll('.presets button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function startFocus() {
+      state.secondsLeft = state.selectedMin * 60;
+      document.getElementById('focusOverlay').classList.add('active');
+      updateTimerDisplay();
+      assistant.speak(`Locked in for ${state.selectedMin} minutes. Stay focused.`);
+
+      clearInterval(state.timerInterval);
+      state.timerInterval = setInterval(() => {
+        state.secondsLeft--;
+        updateTimerDisplay();
+        if (state.secondsLeft <= 0) {
+          clearInterval(state.timerInterval);
+          document.getElementById('focusOverlay').classList.remove('active');
+          state.sessions++;
+          state.focusMin += state.selectedMin;
+          updateStats();
+          assistant.speak('Session complete. Great work.');
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const m = String(Math.floor(state.secondsLeft / 60)).padStart(2, '0');
+      const s = String(state.secondsLeft % 60).padStart(2, '0');
+      document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+    }
+
+    function openExitToll() {
+      lateTaskId = null;
+      showToll('Exit toll', true);
+      assistant.speak('Iron Focus says, oops! 100 push ups, laadlay!');
+    }
+
+    function closeExitToll() {
+      document.getElementById('tollOverlay').classList.remove('active');
+      assistant.speak('Back to focus.');
+    }
+
+    function countPushup() {
+      state.tollReps++;
+      state.pushups++;
+      updateStats();
+      document.getElementById('repCounter').textContent = `${state.tollReps} of 100`;
+      assistant.speak(String(state.tollReps));
+
+      if (state.tollReps >= 100) {
+        document.getElementById('tollOverlay').classList.remove('active');
+        if (lateTaskId !== null) {
+          const t = state.tasks.find(t => t.id === lateTaskId);
+          if (t) t.paid = true;
+          lateTaskId = null;
+          save();
+          assistant.speak('100 push-ups complete. Now finish the task.');
+          return;
+        }
+        clearInterval(state.timerInterval);
+        document.getElementById('focusOverlay').classList.remove('active');
+        assistant.speak('100 push-ups complete. Session unlocked.');
+      }
+    }
+
+    function updateStats() {
+      document.getElementById('statSessions').textContent = state.sessions;
+      document.getElementById('statMinutes').textContent = state.focusMin;
+      document.getElementById('statPushups').textContent = state.pushups;
+    }
+    load();
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toLocaleTimeString('en-IN',
+        { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).toUpperCase();
+      document.getElementById('clockDate').textContent = now.toLocaleDateString('en-IN',
+        { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // --- Iron Coach: built-in rules, runs on the device ---
+    function coachThink(question, tasks, now = new Date()) {
+      const q = question.toLowerCase();
+      const name = t => `"${t.text}"`;
+      const timed = tasks.filter(t => t.due).sort((a, b) => a.due - b.due);
+      const late = timed.filter(t => t.due <= now);
+      const next = late[0] || timed[0] || tasks[0];
+
+      if (/^\s*(hi|hello|hey|salam|assalam)\b/.test(q)) return 'Hello! Tell me what you are working on, or ask me what to do first.';
+      if (/what.*(time|day|date)/.test(q)) return `It is ${now.toLocaleString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true })}.`;
+      if (/thank/.test(q)) return 'You are welcome. Now finish one task.';
+      if (/my tasks|list|what.*(pending|left)/.test(q)) return tasks.length ? 'Your open tasks: ' + tasks.map(name).join(', ') + '.' : 'You have no open tasks.';
+      if (/stat|progress|how much|push.?up/.test(q)) return `You have done ${state.sessions} sessions, ${state.focusMin} focus minutes and ${state.pushups} push-ups.`;
+      if (/plan|schedule|order/.test(q) && timed.length) return 'Your order: ' + timed.map((t, i) => `${i + 1}. ${name(t)}`).join(', ') + '.';
+      if (/study|exam|read|homework/.test(q)) return 'Pick one topic only. Study it for 25 minutes, then close the book and write what you remember. Take 5 minutes break.';
+      if (/motivat|sad|give up|bored/.test(q)) return 'You do not need to feel ready. Do 15 minutes now. Starting is the hardest part.';
+      if (/help|what can you/.test(q)) return 'Ask me what to do first, your tasks, your plan, your progress, or tell me you are tired, studying or delaying.';
+      if (/tired|sleep|exhaust/.test(q)) return 'Rest matters. If it is late, sleep and set the task for tomorrow. Otherwise take 5 minutes, drink water, then try one 15 minute session.';
+      if (!next) return 'Your list is empty. Add one task with a time, such as "Study at 6:30 pm".';
+
+      let first;
+      if (late.length) first = `${name(next)} is overdue. Start it now.`;
+      else if (next.due) {
+        const mins = Math.max(1, Math.round((next.due - now) / 60000));
+        const wait = mins < 60 ? `${mins} min` : `about ${Math.round(mins / 60)} hr`;
+        first = `Do ${name(next)} first. It is due in ${wait}.`;
+      } else first = `Start with ${name(next)}.`;
+
+      if (/delay|lazy|procrast|later|can't|cannot|distract|start/.test(q)) return `${first} Make it small: open it and work for just 15 minutes. Keep your phone notifications off.`;
+      const count = tasks.length === 1 ? '1 task' : `${tasks.length} tasks`;
+      return `${first} You have ${count} open. Choose a timer and tap Lock in.`;
+    }
+
+    function talkToCoach() {
+      if (!assistant.recognition) {
+        document.getElementById('coachReply').textContent = 'Voice input is not available here. Type your question instead.';
+        return;
+      }
+      if (!assistant.isListening) {
+        assistant.forCoach = true;
+        document.getElementById('coachReply').textContent = 'Listening...';
+      }
+      assistant.toggleMic();
+    }
+
+    for (const [id, run] of [['taskInput', addTaskFromInput], ['coachInput', askCoach]]) {
+      document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+    }
+
+    function askCoach() {
+      const question = document.getElementById('coachInput').value;
+      const reply = coachThink(question, state.tasks);
+      document.getElementById('coachReply').textContent = 'Iron Focus: ' + reply;
+      assistant.speak('Iron Focus here. ' + reply);
+    }
+  </script>
+
+
+
+</body></html>
