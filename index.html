@@ -1,7 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Iron Focus">
 <meta name="theme-color" content="#0f1115">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.png">
@@ -24,9 +28,11 @@
       background: var(--bg);
       color: var(--text);
       margin: 0;
-      padding: 20px;
+      padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
       display: flex;
       justify-content: center;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
     }
     .app { width: 100%; max-width: 480px; }
     header {
@@ -47,6 +53,9 @@
       transition: 0.15s;
     }
     button:hover { border-color: var(--muted); }
+    button:active { transform: scale(.98); }
+    #installBtn { display: none; margin-left: 8px; }
+    .header-actions { display: flex; align-items: center; }
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     button.primary:hover { background: var(--accent-hover); }
     button.listening { background: #22c55e; border-color: #22c55e; color: #000; animation: pulse 1.2s infinite; }
@@ -156,7 +165,10 @@
   <div class="app">
     <header>
       <h1 style="display:flex;align-items:center;gap:8px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="36" height="36" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#ef4444"/><circle cx="50" cy="50" r="33" fill="none" stroke="#fff" stroke-width="7"/><path d="M57 22 34 55h15l-6 23 23-34H51z" fill="#fff"/></svg>Iron Focus</h1>
-      <button id="voiceToggleBtn" onclick="assistant.toggleVoiceReplies()">Voice replies on</button>
+      <div class="header-actions">
+        <button id="installBtn" type="button" onclick="installApp()">Install</button>
+        <button id="voiceToggleBtn" onclick="assistant.toggleVoiceReplies()">Voice replies on</button>
+      </div>
     </header>
 
     <div class="holo" role="timer"><div id="clock"></div><div id="clockDate"></div></div>
@@ -628,6 +640,34 @@
       const reply = coachThink(question, state.tasks);
       document.getElementById('coachReply').textContent = 'Iron Focus: ' + reply;
       assistant.speak('Iron Focus here. ' + reply);
+    }
+  </script>
+  <script>
+    let installPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      installPrompt = event;
+      document.getElementById('installBtn').style.display = 'inline-block';
+    });
+
+    async function installApp() {
+      if (!installPrompt) return;
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null;
+      document.getElementById('installBtn').style.display = 'none';
+    }
+
+    window.addEventListener('appinstalled', () => {
+      installPrompt = null;
+      document.getElementById('installBtn').style.display = 'none';
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
     }
   </script>
 </html>
